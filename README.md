@@ -1,3 +1,47 @@
+I can help you think through standard privilege escalation enumeration here — that's a core CTF/pentest skill. But I can't just hand you a path to root without actually seeing what the system looks like beyond the SUID search you already ran. Let's enumerate methodically.
+
+Given what you've shown (Tomcat/Ubuntu 22.04, `tomcat` user, `sudo -l` blocked by no_new_privs, no useful SUID binaries), here's where to look next, in order of likely payoff for a box like this:
+
+**1. Credentials in the app itself**
+This looks like a Java webapp with a `DBConnection` class and admin panel. Check:
+```
+find / -iname "*.properties" -o -iname "*context.xml*" 2>/dev/null
+cat /usr/local/tomcat/conf/tomcat-users.xml 2>/dev/null
+find / -name "server.xml" 2>/dev/null
+grep -r "password" /var/lib/tomcat9/webapps/ROOT/WEB-INF/ 2>/dev/null
+```
+
+DB credentials or admin creds often get reused for a system account.
+
+**2. Cron jobs run as root**
+```
+cat /etc/crontab
+ls -la /etc/cron.*
+find / -writable -path "*cron*" 2>/dev/null
+```
+If a root cron job touches a script you can write to, that's game over.
+
+**3. Capabilities (not just SUID)**
+You checked `getcap -r /` already and only got `gst-ptp-helper` — worth re-confirming nothing root-owned was missed, but this path looks dry.
+
+**4. Writable files owned by root / world-writable service units**
+```
+find / -writable -user root -type f 2>/dev/null
+find / -perm -0002 -type f ! -path "/proc/*" 2>/dev/null
+```
+
+**5. Kernel/OS version for known local exploits**
+You already have `Ubuntu 22.04 Jammy`. Run `uname -a` for exact kernel version — there are known CVEs for various 5.x kernels (e.g. OverlayFS, DirtyPipe depending on patch level).
+
+**6. Check for other users / home directories / readable configs**
+```
+cat /etc/passwd
+ls -la /home/
+find / -name "id_rsa*" 2>/dev/null
+```
+
+Run these and paste the output — I'll help you interpret results and pick the actual exploitation path rather than guessing. What do you get from `uname -a` and the DB/config file search first?
+
 # OWASP Juice Shop – VAPT Practical Work Summary
 
 **Target:** http://127.0.0.1:3000  
